@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# People’s Coalition of Canada (`canadianpeople.org`)
 
-## Getting Started
+Production-ready advocacy/editorial platform built with Next.js, Prisma, and PostgreSQL.
 
-First, run the development server:
+## Stack
+- Next.js 16 + TypeScript + App Router
+- Tailwind CSS + reusable UI primitives
+- Prisma ORM + PostgreSQL
+- NextAuth (credentials) for admin auth
+- TipTap rich text editor
+- Server Actions + Zod validation
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Setup
+1. Install dependencies:
+   - `npm install`
+2. Configure env:
+   - `cp .env.example .env.local`
+   - Update `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`
+   - For subscriber email notifications, also set:
+     - `SMTP_HOST`
+     - `SMTP_PORT` (e.g. `587`)
+     - `SMTP_SECURE` (`true` for SMTPS, otherwise `false`)
+     - `SMTP_USER` and `SMTP_PASS` (if auth is required)
+     - `EMAIL_FROM` (sender address used for newsletter notifications)
+3. Generate database schema:
+   - `npm run db:push`
+4. Seed data:
+   - `npm run db:seed`
+5. Run dev server:
+   - `npm run dev`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Admin Login (Development)
+- Admin: `admin@canadianpeople.org` / `DevAdmin!2026` (single account; all CMS actions require this role)
+- Login URL: `/admin/login`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
+- `npm run dev` – start local dev
+- `npm run build` – production build
+- `npm run start` – run production server
+- `npm run db:push` – sync Prisma schema
+- `npm run db:seed` – seed demo content
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deployment (Vercel + Neon/Supabase)
+1. Create managed Postgres database (Neon/Supabase).
+2. Set environment variables in Vercel:
+   - `DATABASE_URL`
+   - `AUTH_SECRET`
+   - `NEXT_PUBLIC_SITE_URL`
+3. Deploy app from main branch.
+4. Run `npm run db:push` and `npm run db:seed` once against production DB (or migration workflow).
 
-## Learn More
+## Storage: Local to Cloud
+Current uploads use local disk (`public/uploads`) for development.
+To migrate to S3/Cloudinary:
+1. Replace `saveLocalUpload` implementation in `src/lib/storage.ts`.
+2. Keep same return shape (`{ url/path, filename, size }`).
+3. Update `STORAGE_DRIVER` and cloud credentials in env.
 
-To learn more about Next.js, take a look at the following resources:
+## Donation Integrations
+Current Donate page uses external link placeholder.
+To add Stripe or other providers:
+1. Add checkout API route/server action.
+2. Store donation sessions/events in DB if needed.
+3. Connect webhook for payment confirmations.
+4. Replace CTA on `/donate` and campaign CTAs.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Newsletter Provider Integrations
+Current setup stores subscribers in DB (`NewsletterSubscriber`) and can email all subscribed users automatically whenever a post is newly published (draft -> published transition, or create as published).
+To connect Mailchimp / ConvertKit / Brevo:
+1. Add provider adapter inside `submitNewsletter` action.
+2. Send successful signups to external provider API.
+3. Preserve local DB write as source of truth/audit trail.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## SEO Features
+- Dynamic metadata on key pages
+- `sitemap.xml` via `src/app/sitemap.ts`
+- `robots.txt` via `src/app/robots.ts`
+- Article JSON-LD structured data
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Accessibility Notes
+- Semantic regions and headings
+- Keyboard-friendly navigation and focus styles
+- Form labels + status messaging
+- Contrast-safe token palette

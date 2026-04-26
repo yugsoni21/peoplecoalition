@@ -1,0 +1,9 @@
+Restore originals by copying files from this folder back to:
+- page.tsx → src/app/(site)/page.tsx
+- site-header.tsx → src/components/site/site-header.tsx
+- site-footer.tsx → src/components/site/site-footer.tsx
+- home-hero.tsx → src/components/home/home-hero.tsx
+- newsletter-section.tsx → src/components/home/newsletter-section.tsx
+- globals.css → src/app/globals.css
+
+Created before Ohio-style magazine frontend redesign (inspired by Ohio theme demo).

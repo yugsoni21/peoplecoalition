@@ -1,0 +1,293 @@
+// People's Coalition of Canada — PostgreSQL schema
+// https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRoleName {
+  ADMIN
+  EDITOR
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  SCHEDULED
+}
+
+enum CampaignStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+model Role {
+  id    String         @id @default(cuid())
+  name  UserRoleName   @unique
+  users User[]
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String?
+  roleId       String
+  role         Role      @relation(fields: [roleId], references: [id])
+  author       Author?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@index([email])
+}
+
+model Author {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  bio       String?  @db.Text
+  image     String?
+  userId    String?  @unique
+  user      User?    @relation(fields: [userId], references: [id])
+  posts     Post[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([slug])
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String?    @db.Text
+  posts       Post[]     @relation("PostToCategory")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([slug])
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  posts     Post[]   @relation("PostToTag")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([slug])
+}
+
+model Post {
+  id             String       @id @default(cuid())
+  title          String
+  slug           String       @unique
+  subtitle       String?
+  excerpt        String?      @db.Text
+  content        String       @db.Text // TipTap JSON
+  coverImage     String?
+  status         PostStatus   @default(DRAFT)
+  publishedAt    DateTime?
+  scheduledFor   DateTime?
+  readingTimeMin Int          @default(1)
+  featured       Boolean      @default(false)
+  trending       Boolean      @default(false)
+  seoTitle       String?
+  seoDescription String?      @db.Text
+  authorId       String
+  author         Author       @relation(fields: [authorId], references: [id])
+  categories     Category[]   @relation("PostToCategory")
+  tags           Tag[]        @relation("PostToTag")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  @@index([status, publishedAt])
+  @@index([slug])
+  @@index([featured])
+}
+
+model CampaignCategory {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String?    @db.Text
+  campaigns   Campaign[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([slug])
+}
+
+model Campaign {
+  id              String           @id @default(cuid())
+  title           String
+  slug            String           @unique
+  summary         String           @db.Text
+  description     String           @db.Text // TipTap JSON
+  heroImage       String?
+  ctaText         String           @default("Take action")
+  ctaLink         String?
+  status          CampaignStatus   @default(ACTIVE)
+  categoryId      String?
+  category        CampaignCategory? @relation(fields: [categoryId], references: [id])
+  featured        Boolean          @default(false)
+  progressCurrent Int?
+  progressGoal    Int?
+  progressLabel   String?
+  petitionUrl     String?
+  externalAction  String?
+  signupEnabled   Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+  updates         CampaignUpdate[]
+  resources       CampaignResource[]
+
+  @@index([status, featured])
+  @@index([slug])
+}
+
+model CampaignUpdate {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  title       String
+  body        String   @db.Text
+  publishedAt DateTime @default(now())
+  sortOrder   Int      @default(0)
+
+  @@index([campaignId])
+}
+
+model CampaignResource {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  title       String
+  url         String
+  fileType    String?
+  sortOrder   Int      @default(0)
+
+  @@index([campaignId])
+}
+
+model IssueTopic {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?  @db.Text
+  icon        String? // lucide name or emoji
+  sortOrder   Int      @default(0)
+  featured    Boolean  @default(true)
+  linkUrl     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([featured, sortOrder])
+}
+
+model NewsletterSubscriber {
+  id         String    @id @default(cuid())
+  email      String    @unique
+  source     String?
+  subscribed Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([email])
+}
+
+model ContactSubmission {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String?
+  message   String   @db.Text
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   @db.Text // JSON string
+  updatedAt DateTime @updatedAt
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  filename  String
+  mimeType  String
+  size      Int
+  path      String // /uploads/... or S3 key
+  alt       String?
+  width     Int?
+  height    Int?
+  createdAt DateTime @default(now())
+  createdBy String?
+
+  @@index([createdAt])
+}
+
+model HomepageSection {
+  id        String   @id @default(cuid())
+  key       String   @unique // e.g. hero_headline, stats_campaigns
+  value     String   @db.Text // JSON
+  updatedAt DateTime @updatedAt
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  summary     String   @db.Text
+  startsAt    DateTime
+  endsAt      DateTime?
+  location    String?
+  virtualUrl  String?
+  image       String?
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([startsAt])
+  @@index([slug])
+}
+
+model ResourcePage {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  description String   @db.Text
+  fileUrl     String
+  fileType    String?
+  published   Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([slug])
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  bio       String?  @db.Text
+  image     String?
+  sortOrder Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

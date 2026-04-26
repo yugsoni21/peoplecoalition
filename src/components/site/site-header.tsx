@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Lock, Menu } from "lucide-react";
+import { LayoutDashboard, Lock, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -152,7 +152,17 @@ export function SiteHeader({
                         Sign in
                       </Link>
                     </SheetClose>
-                  ) : null}
+                  ) : (
+                    <SheetClose asChild>
+                      <Link
+                        href="/admin"
+                        className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[var(--foreground)] hover:bg-[var(--muted)]/80"
+                      >
+                        <LayoutDashboard className="h-4 w-4 shrink-0 opacity-70" aria-hidden />
+                        Go to dashboard
+                      </Link>
+                    </SheetClose>
+                  )}
                   {social.facebook || social.twitter ? (
                     <div className="border-t border-[var(--border)] p-3 text-xs text-[var(--muted-foreground)]">
                       <span className="font-medium text-[var(--foreground)]">Follow</span>
@@ -197,7 +207,14 @@ export function SiteHeader({
                   Sign in
                 </span>
               </Link>
-            ) : null}
+            ) : (
+              <Link href="/admin" className={navLinkClass(pathname.startsWith("/admin"))}>
+                <span className="inline-flex items-center gap-1">
+                  <LayoutDashboard className="h-3.5 w-3.5 opacity-70" aria-hidden />
+                  Go to dashboard
+                </span>
+              </Link>
+            )}
           </div>
         </nav>
       </div>
